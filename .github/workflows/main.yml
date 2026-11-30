@@ -1,3 +1,4 @@
+
 name: ALSAS AGRO TECH - Build Fixed APK
 
 on:
@@ -20,6 +21,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -31,7 +37,7 @@ jobs:
           set -euo pipefail
 
           ZIP_FILE="$(find . -type f \
-            -name 'ALSAS_AGRO_TECH_v0.9.7_FIXED_SOURCE.zip' \
+            -name 'ALSAS_AGRO_TECH_Source_JVM17_Fixed.zip' \
             -print -quit)"
 
           if [[ -z "$ZIP_FILE" ]]; then
@@ -61,7 +67,7 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager --licenses
+          yes | sdkmanager --licenses
           sdkmanager --install \
             "platforms;android-35" \
             "build-tools;35.0.0"
@@ -72,7 +78,6 @@ jobs:
           test -f settings.gradle.kts
           test -f app/build.gradle.kts
           test -f tools/verify_migrations.py
-          test -f gradlew
 
       - name: Verify database migrations
         working-directory: ${{ env.PROJECT_DIR }}
@@ -81,13 +86,12 @@ jobs:
       - name: Run JVM unit tests
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
+          gradle --no-daemon --stacktrace :app:testDebugUnitTest
 
       - name: Build debug APK
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
-          ./gradlew --no-daemon --stacktrace :app:assembleDebug
+          gradle --no-daemon --stacktrace :app:assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
